@@ -214,6 +214,5 @@ pub fn stub_config_lists(mode: Mode, allowlist: &str, denylist: &str) -> Config 
         command_timeout_seconds: 30,
         dokku_git_user: "dokku".to_string(),
         dokku_deploy_timeout_seconds: 600,
-        metrics_addr: None,
     }
 }

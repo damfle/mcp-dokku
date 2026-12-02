@@ -14,7 +14,6 @@ use mcp_dokku::config::{Cli, Config, ConfigError};
 use mcp_dokku::deploy::{Deployer, SystemGit};
 use mcp_dokku::server::DokkuServer;
 use mcp_dokku::ssh::{DokkuRunner, SystemSsh};
-use mcp_dokku::telemetry::{self, TelemetryError};
 
 /// Fatal startup errors.
 #[derive(Debug, Error)]
@@ -22,10 +21,6 @@ enum AppError {
     /// Configuration could not be loaded
     #[error(transparent)]
     Config(#[from] ConfigError),
-
-    /// Telemetry setup failed
-    #[error(transparent)]
-    Telemetry(#[from] TelemetryError),
 
     /// The MCP service failed
     #[error("MCP server error: {0}")]
@@ -65,11 +60,6 @@ async fn run(cli: Cli) -> Result<(), AppError> {
         mode = %config.dokku_mcp_mode,
         "starting mcp-dokku"
     );
-    telemetry::init()?;
-    if let Some(addr) = config.metrics_addr {
-        let bound = telemetry::serve(addr).await?;
-        tracing::info!(%bound, "serving /metrics and health probes");
-    }
     let runner: Arc<dyn DokkuRunner> = Arc::new(SystemSsh::new(&config));
     let deployer: Arc<dyn Deployer> = Arc::new(SystemGit::new(&config));
     let server = DokkuServer::new(config, runner, deployer);

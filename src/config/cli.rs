@@ -75,11 +75,6 @@ pub struct Cli {
     /// minutes)
     #[arg(long, env = "DOKKU_DEPLOY_TIMEOUT_SECONDS")]
     pub dokku_deploy_timeout_seconds: Option<u64>,
-
-    /// Optional `host:port` for the Prometheus /metrics and health
-    /// (/healthz, /readyz, /startupz) endpoint; disabled when unset
-    #[arg(long, env = "DOKKU_MCP_METRICS_ADDR")]
-    pub metrics_addr: Option<String>,
 }
 
 /// The TOML file layer. All fields optional; anything unset falls through to
@@ -109,8 +104,6 @@ pub struct FileConfig {
     pub dokku_git_user: Option<String>,
     /// Timeout for one deploy git push, in seconds
     pub dokku_deploy_timeout_seconds: Option<u64>,
-    /// Optional metrics/health listen address
-    pub metrics_addr: Option<String>,
 }
 
 /// Choose the first set value, else the default: CLI > file > built-in.

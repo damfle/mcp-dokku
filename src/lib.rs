@@ -56,6 +56,5 @@ pub mod deploy;
 pub mod parsers;
 pub mod server;
 pub mod ssh;
-pub mod telemetry;
 pub mod testing;
 pub mod tools;

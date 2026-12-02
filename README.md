@@ -101,7 +101,6 @@ Precedence (highest first): CLI args > environment variables > TOML file (`confi
 | `--command-timeout-seconds` | `DOKKU_COMMAND_TIMEOUT_SECONDS` | `command_timeout_seconds` | `30` | Per-command SSH timeout |
 | `--dokku-git-user` | `DOKKU_GIT_USER` | `dokku_git_user` | `dokku` | SSH user for `deploy_app` git pushes (must be the forced-command `dokku` user when managing via sudo) |
 | `--dokku-deploy-timeout-seconds` | `DOKKU_DEPLOY_TIMEOUT_SECONDS` | `dokku_deploy_timeout_seconds` | `600` | Timeout for one `deploy_app` push (builds can take minutes) |
-| `--metrics-addr` | `DOKKU_MCP_METRICS_ADDR` | `metrics_addr` | *(disabled)* | `host:port` for the Prometheus `/metrics` and `/healthz`/`/readyz`/`/startupz` probes |
 
 Every option above exists in all three sources with the same name. The config file location itself is CLI/env-only: `--config <path>` / `DOKKU_MCP_CONFIG`; when neither is given, `config.toml` in the working directory is loaded if it exists.
 
@@ -180,8 +179,8 @@ Or via env vars only:
 ## Observability and lifecycle
 
 - Logs are JSON via `tracing`, written to **stderr** (stdout carries the MCP protocol on a stdio server); set `RUST_LOG` (e.g. `RUST_LOG=debug`) to control the level. Every tool call runs under a `mcp_dokku_tool_call` span, so `trace_id`/`span_id` appear in the logs.
-- Metrics use the `metrics` + `metrics-exporter-prometheus` stack: `mcp_dokku_tool_calls_total{tool,status}`, `mcp_dokku_tool_call_duration_seconds{tool}`, and `mcp_dokku_ssh_healthy`. They are exposed in Prometheus text format on `/metrics` of the optional `metrics_addr` endpoint (disabled unless configured), alongside the health probes: `/healthz` (process up), `/startupz` (startup complete), `/readyz` (last Dokku SSH call succeeded — 503 otherwise). Labels are bounded (tool name + status only), no user IDs or paths.
-- The server handles SIGINT/SIGTERM for a clean shutdown. OTLP trace export is not wired up: a stdio server has no persistent collector endpoint by default, and the spans are already in the JSON logs. There is no `deploy/` Kubernetes manifest for the same reason — an MCP stdio server is launched by the MCP client (which may itself run in a container via the `Containerfile`), it is not a network service.
+- No HTTP endpoints and no OTLP export: a stdio MCP server is not a network service, so there is no `/metrics` or `/healthz`/`/readyz`/`/startupz` to scrape and traces stay in the JSON logs above. The process is launched and supervised by the MCP client (which may itself run in a container via the `Containerfile`); there is no `deploy/` Kubernetes manifest for the same reason.
+- The server handles SIGINT/SIGTERM for a clean shutdown.
 
 ## Security notes
 

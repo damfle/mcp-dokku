@@ -6,7 +6,6 @@
 
 use std::future::Future;
 use std::sync::Arc;
-use std::time::Instant;
 
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock, ErrorData};
@@ -17,7 +16,6 @@ use tracing::Instrument;
 use crate::config::Config;
 use crate::deploy::Deployer;
 use crate::ssh::DokkuRunner;
-use crate::telemetry;
 use crate::tools::{self, ToolError};
 
 mod params;
@@ -66,22 +64,15 @@ impl DokkuServer {
     }
 }
 
-/// Run one tool under a tracing span, recording metrics and SSH health, then
-/// map the outcome onto an MCP call result.
+/// Run one tool under a tracing span, then map the outcome onto an MCP call
+/// result.
 async fn run_tool<F>(tool: &'static str, fut: F) -> Result<CallToolResult, ErrorData>
 where
     F: Future<Output = Result<Value, ToolError>>,
 {
-    let start = Instant::now();
     let result = fut
         .instrument(tracing::info_span!("mcp_dokku_tool_call", tool))
         .await;
-    match &result {
-        Ok(_) => telemetry::set_ssh_healthy(true),
-        Err(ToolError::Ssh(_)) | Err(ToolError::Deploy(_)) => telemetry::set_ssh_healthy(false),
-        Err(_) => {}
-    }
-    telemetry::record_tool_call(tool, result.is_ok(), start.elapsed());
     finish(result)
 }
 

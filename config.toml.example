@@ -49,9 +49,3 @@ dokku_git_user = "dokku"
 
 # Timeout in seconds for one deploy_app git push (builds can take minutes).
 dokku_deploy_timeout_seconds = 600
-
-# Optional host:port for the Prometheus /metrics endpoint and the /healthz,
-# /readyz, /startupz probes (disabled when unset). A stdio MCP server has no
-# application port of its own, so this is opt-in, e.g. for a local
-# Prometheus scrape: 127.0.0.1:8080
-# metrics_addr = "127.0.0.1:8080"

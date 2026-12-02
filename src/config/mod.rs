@@ -12,7 +12,6 @@ mod cli;
 
 use std::collections::HashSet;
 use std::fmt;
-use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
@@ -118,13 +117,6 @@ pub enum ConfigError {
         /// The underlying parse error
         source: toml::de::Error,
     },
-
-    /// `metrics_addr` was not a valid `host:port`
-    #[error("invalid DOKKU_MCP_METRICS_ADDR '{value}': expected host:port, e.g. 127.0.0.1:8080")]
-    InvalidMetricsAddr {
-        /// The offending value
-        value: String,
-    },
 }
 
 /// Errors raised by the guardrail checks in [`Config`].
@@ -170,8 +162,6 @@ pub struct Config {
     pub dokku_git_user: String,
     /// Timeout for one deploy git push, in seconds
     pub dokku_deploy_timeout_seconds: u64,
-    /// Optional metrics/health listen address (parsed from `metrics_addr`)
-    pub metrics_addr: Option<SocketAddr>,
 }
 
 impl Config {
@@ -268,14 +258,6 @@ impl Config {
                 &file.dokku_deploy_timeout_seconds,
                 600,
             ),
-            metrics_addr: match pick(&cli.metrics_addr, &file.metrics_addr, String::new()) {
-                raw if raw.trim().is_empty() => None,
-                raw => Some(
-                    raw.trim()
-                        .parse::<SocketAddr>()
-                        .map_err(|_| ConfigError::InvalidMetricsAddr { value: raw.clone() })?,
-                ),
-            },
         })
     }
 

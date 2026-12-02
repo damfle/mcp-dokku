@@ -133,7 +133,6 @@ fn allowlist_restricts_and_denylist_wins() {
         command_timeout_seconds: 30,
         dokku_git_user: "dokku".into(),
         dokku_deploy_timeout_seconds: 600,
-        metrics_addr: None,
     };
     assert!(config.is_app_allowed("api"));
     assert!(!config.is_app_allowed("web"));
@@ -163,35 +162,4 @@ fn example_config_file_is_loadable() {
     assert_eq!(config.dokku_ssh_port, 22);
     assert_eq!(config.dokku_mcp_mode, Mode::ReadOnly);
     assert_eq!(config.command_timeout_seconds, 30);
-}
-
-#[test]
-fn metrics_addr_is_parsed_and_validated() {
-    let _guard = cli_lock();
-    let loaded = Config::load(&cli(&[
-        "mcp-dokku",
-        "--dokku-host",
-        "h",
-        "--metrics-addr",
-        "127.0.0.1:8080",
-    ]))
-    .expect("valid metrics addr");
-    assert_eq!(
-        loaded.metrics_addr,
-        Some("127.0.0.1:8080".parse().expect("addr"))
-    );
-
-    let err = Config::load(&cli(&[
-        "mcp-dokku",
-        "--dokku-host",
-        "h",
-        "--metrics-addr",
-        "nope",
-    ]))
-    .unwrap_err();
-    assert!(matches!(err, ConfigError::InvalidMetricsAddr { .. }));
-
-    let loaded =
-        Config::load(&cli(&["mcp-dokku", "--dokku-host", "h"])).expect("unset metrics addr");
-    assert_eq!(loaded.metrics_addr, None);
 }

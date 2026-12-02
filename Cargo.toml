@@ -21,10 +21,6 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
 regex = "1"
 async-trait = "0.1"
-# Uniform metrics stack allowed by AGENTS.md; Prometheus text served on the
-# optional metrics_addr endpoint.
-metrics = "0.25"
-metrics-exporter-prometheus = { version = "0.19", default-features = false }
 
 [dev-dependencies]
 rmcp = { version = "3.12", default-features = false, features = ["client", "transport-async-rw"] }

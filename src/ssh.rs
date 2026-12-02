@@ -276,7 +276,6 @@ mod tests {
             command_timeout_seconds: 30,
             dokku_git_user: "dokku".into(),
             dokku_deploy_timeout_seconds: 600,
-            metrics_addr: None,
         }
     }
 
