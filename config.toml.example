@@ -1,0 +1,57 @@
+# mcp-dokku configuration. Copy to config.toml and fill in the values:
+#   cp config.toml.example config.toml
+#
+# Precedence (highest first): CLI args > environment variables > this file.
+# Every option below exists in all three sources with the same name:
+# --dokku-host (CLI) / DOKKU_HOST (env) / dokku_host (this file).
+#
+# The file location itself is CLI/env-only: --config <path> or
+# DOKKU_MCP_CONFIG; when neither is given, ./config.toml is loaded if present.
+
+# Dokku SSH hostname or IP (required).
+dokku_host = "dokku.example.com"
+
+# SSH user. Use "dokku" for Dokku's forced-command user (the server sends
+# plugin invocations like `apps:list` directly), or a regular user such as
+# "debian" together with dokku_command_prefix = "sudo -n dokku".
+dokku_ssh_user = "dokku"
+
+# Path to the SSH private key (passed to `ssh -i`). Omit to use the ssh
+# agent or ~/.ssh/config defaults.
+# dokku_ssh_key_path = "/home/you/.ssh/id_ed25519"
+
+# SSH port.
+dokku_ssh_port = 22
+
+# Prefix prepended to every remote dokku invocation. Leave empty when
+# connecting as the "dokku" forced-command user; use "sudo -n dokku" when
+# connecting as a regular user.
+dokku_command_prefix = ""
+
+# Server mode: "read-only" (default) or "read-write". Mutating tools
+# (create_app, set_config, restart_app, scale_app, set_ports, deploy_app)
+# require read-write mode plus an explicit confirm=true on each call.
+dokku_mcp_mode = "read-only"
+
+# Comma-separated app allowlist; empty means all apps are allowed.
+dokku_app_allowlist = ""
+
+# Comma-separated app denylist; always wins over the allowlist.
+dokku_app_denylist = ""
+
+# Per-command SSH timeout in seconds.
+command_timeout_seconds = 30
+
+# SSH user for `deploy_app` git pushes. Must be Dokku's forced-command user
+# ("dokku") when the management connection above uses a sudo user, because
+# only the "dokku" user can receive git pushes.
+dokku_git_user = "dokku"
+
+# Timeout in seconds for one deploy_app git push (builds can take minutes).
+dokku_deploy_timeout_seconds = 600
+
+# Optional host:port for the Prometheus /metrics endpoint and the /healthz,
+# /readyz, /startupz probes (disabled when unset). A stdio MCP server has no
+# application port of its own, so this is opt-in, e.g. for a local
+# Prometheus scrape: 127.0.0.1:8080
+# metrics_addr = "127.0.0.1:8080"

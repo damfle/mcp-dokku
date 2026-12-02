@@ -1,0 +1,16 @@
+target/
+.git/
+result
+.direnv/
+.env
+config.toml
+*.log
+*.db
+.idea/
+.vscode/
+.container/
+*.tar
+oci-layout/
+nix-result*
+vendor/
+docs/

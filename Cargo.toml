@@ -1,0 +1,32 @@
+[package]
+name = "mcp-dokku"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "MCP server that inspects and manages a Dokku PaaS host over SSH"
+license = "MIT"
+publish = false
+
+[dependencies]
+rmcp = { version = "3.12", default-features = false, features = ["server", "transport-io", "macros"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "process", "io-std", "time", "signal"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Same major as rmcp's re-export so the JsonSchema trait types line up.
+schemars = "1"
+clap = { version = "4", features = ["derive", "env"] }
+toml = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
+regex = "1"
+async-trait = "0.1"
+# Uniform metrics stack allowed by AGENTS.md; Prometheus text served on the
+# optional metrics_addr endpoint.
+metrics = "0.25"
+metrics-exporter-prometheus = { version = "0.19", default-features = false }
+
+[dev-dependencies]
+rmcp = { version = "3.12", default-features = false, features = ["client", "transport-async-rw"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-util", "time", "net"] }
+proptest = "1.12"

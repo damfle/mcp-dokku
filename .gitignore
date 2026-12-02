@@ -1,0 +1,32 @@
+# Build artifacts
+target/
+
+# Lockfiles are never committed (project policy): pinning happens via
+# manifest constraints and inline flake input refs.
+Cargo.lock
+flake.lock
+
+# Real config files are never committed; ship *.example instead
+config.toml
+.env
+.vibe/
+
+# Local tooling / editor state
+.direnv/
+.idea/
+.vscode/
+*.swp
+
+# Logs and databases
+*.log
+*.db
+
+# Container build leftovers
+.container/
+*.tar
+oci-layout/
+
+# Nix artifacts
+result
+nix-result*
+vendor/
