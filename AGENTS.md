@@ -120,9 +120,10 @@ Always TOML. Never YAML, JSON, or INI config files.
 
 ## Observability
 
-Every application exposes OpenTelemetry-compatible observability: Prometheus metrics, structured logs, traces. An application without these is not done.
+Observability is OTLP-first, and HTTP endpoints exist only for long-running services. A CLI, a game, or one-shot tooling exposes no HTTP API at all.
 
-- Stack: OpenTelemetry instrumentation (`opentelemetry` + `otlp`), Prometheus pull on `/metrics`; `metrics` + `metrics-exporter-prometheus` is an acceptable uniform alternative.
+- Every application emits OpenTelemetry via OTLP when the runtime is compatible: metrics, structured logs, traces.
+- If the binary is a long-running service: the Prometheus `/metrics` endpoint and the health endpoints below are mandatory. Otherwise (CLI, tooling, batch jobs): no HTTP API is exposed — OTLP export only.
 - Metrics: request/error counters, latency histograms, queue depths, plus at least one application-specific metric. Prometheus naming (`_seconds`, `_bytes`, `_total` suffixes). No cardinality bombs — never user IDs, raw paths, or unbounded values in labels.
 - Logs: JSON to stdout via `tracing`, one event per line. Never `println!`/`eprintln!` for application logs. Errors are logged with fields, not interpolated strings.
 - Traces: spans for every meaningful unit of work (handler, DB query, external call), OTLP export, `traceparent` propagation on outgoing calls.
@@ -131,16 +132,17 @@ Every application exposes OpenTelemetry-compatible observability: Prometheus met
 
 ## Containers and Kubernetes
 
-Any application may run in a container, so container support is mandatory, not optional.
+Containers are for Kubernetes services only. A CLI, a game, or tooling ships as a native binary (nix package, `cargo install`) — no Containerfile, no image.
 
 ### Containerfile and .containerignore
 
-- One `Containerfile` (built with `podman build`) per application binary at the repository root, each paired with its `.containerignore`.
-- Multi-stage: stage 1 builds with the toolchain, stage 2 copies only the static binary into a minimal base — `scratch` if fully static, else `gcr.io/distroless/cc` or `alpine`. Never ship the toolchain or build caches.
+- One `Containerfile` (built with `podman build`) per service binary at the repository root, each paired with its `.containerignore`.
+- Multi-stage depends on the context, it is not systematic: stage 1 builds with the toolchain, stage 2 copies only the static binary into a minimal base — `scratch` if fully static, else `gcr.io/distroless/cc` or `alpine`. Never ship the toolchain or build caches. A single-stage build is acceptable when it reaches the same minimal result.
 - Rootless: the image runs as a non-root user (rootless containers end to end — build and runtime). `dumb-init`/`tini` or a static init so signals reach the app, which must handle SIGTERM (flush telemetry, close connections).
 - `.containerignore` excludes everything not needed to compile the binary: `target/`, `.git/`, `result`, `.direnv`, docs, IDE files, real config files, secrets. No lockfile exists, so the build always resolves fresh.
+- Never reference Docker: no `Dockerfile`, no docker-compose, no docker in docs, scripts, or CI. Referencing podman is fine.
 
-### Health endpoints
+### Health endpoints (services only)
 
 Served on the application (or dedicated `:8080`) port, no auth:
 
@@ -150,9 +152,9 @@ Served on the application (or dedicated `:8080`) port, no auth:
 
 `200` when healthy, `503` when not, driven by real internal state — not hardcoded `200`s. Tested like any other handler.
 
-### Kubernetes manifests
+### Kubernetes (Helm chart)
 
-Deployment manifest under `deploy/` (or `k8s/`) with the three probes wired:
+When a Kubernetes deployment is requested, the configuration takes the form of a Helm chart — no scattered raw manifests. One chart per service (e.g. `deploy/<service>/chart/`), with the three probes wired:
 
 ```yaml
 livenessProbe:
@@ -171,7 +173,7 @@ startupProbe:
 
 - Resource requests/limits set. Security context: non-root, `readOnlyRootFilesystem: true`, no new privileges.
 - Config from a ConfigMap (the `.example` TOML maps to it); secrets from a Secret as env vars (which override the file per precedence). `/metrics` port annotated for scraping.
-- Renaming an endpoint or port requires updating the manifest in the same commit.
+- Renaming an endpoint or port requires updating the chart in the same commit.
 
 ## CI pipeline
 
@@ -235,6 +237,9 @@ jobs:
 
 ## PR / commit conventions
 
+- Commit messages follow Conventional Commits v1.0.0: `<type>[optional scope][!]: <description>`, types `feat`, `fix`, `build`, `chore`, `ci`, `docs`, `style`, `refactor`, `perf`, `test`, imperative mood, short subject; details in the body and footers.
+- Branching follows GitHub Flow: `main` always stays releasable, work happens on short-lived topic branches, every change lands on `main` through a pull request. No long-lived develop/release branches.
+- Versioning follows SemVer: MAJOR for breaking changes, MINOR for additive functionality, PATCH for fixes. Tags `vX.Y.Z` are immutable; version bumps are their own commit.
 - One logical change per commit. Dependency changes, version bumps, and refactors are separate commits.
 - PR description states: what changed, why, how it was tested.
 - CI is the gate: a PR is never done until CI is green; never merged with red or skipped checks.
@@ -246,3 +251,4 @@ jobs:
 - Never push. No `git push`, PR creation, release publishing, or tag pushing — not even when the work is obviously correct. Local add/commit/checkpoint/revert is allowed; anything involving a remote is the human's job. A task ends with a clean local state — gates passing, changes committed — and a report. If CI results are needed, say so and stop; do not push to trigger CI.
 - Never ship placeholders. No `todo!()`, `unimplemented!()`, stub functions returning hardcoded values, commented-out logic, TODO comments, or partial implementations. Every task ends fully working: all code paths functional, all tests passing, all calls wired end to end. If a subtask is genuinely blocked, finish everything else and state precisely what remains.
 - Never weaken configuration to compile: no `#[allow(clippy::...)]`, `#![allow(dead_code)]`, removed lints, or MSRV bumps.
+
