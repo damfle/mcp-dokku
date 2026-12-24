@@ -140,7 +140,7 @@ Containers are for Kubernetes services only. A CLI, a game, or tooling ships as 
 - Multi-stage depends on the context, it is not systematic: stage 1 builds with the toolchain, stage 2 copies only the static binary into a minimal base — `scratch` if fully static, else `gcr.io/distroless/cc` or `alpine`. Never ship the toolchain or build caches. A single-stage build is acceptable when it reaches the same minimal result.
 - Rootless: the image runs as a non-root user (rootless containers end to end — build and runtime). `dumb-init`/`tini` or a static init so signals reach the app, which must handle SIGTERM (flush telemetry, close connections).
 - `.containerignore` excludes everything not needed to compile the binary: `target/`, `.git/`, `result`, `.direnv`, docs, IDE files, real config files, secrets. No lockfile exists, so the build always resolves fresh.
-- Never reference Docker: no `Dockerfile`, no docker-compose, no docker in docs, scripts, or CI. Referencing podman is fine.
+- No `Dockerfile`, no docker-compose, no docker in docs or scripts; the image recipe stays a `Containerfile`. Docker tooling is acceptable inside GitHub Actions CI (better supported than podman): build the Containerfile with `docker/build-push-action`. Podman remains the local build tool.
 
 ### Health endpoints (services only)
 
@@ -185,6 +185,7 @@ CI (GitHub Actions unless another provider) runs on every push and PR, as a stri
 4. `build` — `cargo build --workspace --release --all-features`
 
 - No `continue-on-error`, no skipped or optional stages. Green means all four passed. CI uses the pinned toolchain, never an ad-hoc install. Cache (`Swatinem/rust-cache`) for speed, never to mask failures. CI cross-compiles all three targets (see Project context).
+- Existing steps (auto-tag, CD, cross-compile) are preserved when gates are added: extend the pipeline, never break it.
 - Tagging: when all four stages pass on `main`, CI creates an annotated tag derived from the workspace `Cargo.toml` version. Idempotent — skip if the tag exists; a new tag requires a version-bump commit on `main` (bumps are their own commit, never mixed with features). Tags are immutable: never force, move, or delete a published tag. Never tags on other branches or failed pipelines.
 
 Example skeleton (GitHub Actions):
