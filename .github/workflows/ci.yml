@@ -13,6 +13,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: fmt
         run: cargo fmt --all -- --check
+
+      - name: enforce unified guidelines
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: .github/scripts/enforce-guidelines.sh "$BASE_SHA" "${{ github.sha }}"
+
       - name: lint
         run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - name: test
